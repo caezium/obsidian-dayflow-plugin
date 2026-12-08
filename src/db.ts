@@ -16,9 +16,9 @@
  */
 import initSqlJs, { type Database, type SqlJsStatic } from 'sql.js';
 import wasmBytes from '../node_modules/sql.js/dist/sql-wasm.wasm';
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
+import { readFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 
@@ -34,8 +34,8 @@ export async function initSql(): Promise<SqlJsStatic> {
 }
 
 export function defaultDbPath(): string {
-  return path.join(
-    os.homedir(),
+  return join(
+    homedir(),
     'Library/Application Support/Dayflow/chunks.sqlite'
   );
 }
@@ -48,22 +48,27 @@ export function defaultDbPath(): string {
 export async function openReadOnly(
   dbPath: string
 ): Promise<{ db: Database; tables: Set<string> }> {
-  if (!fs.existsSync(dbPath)) {
-    const err = new Error(`Dayflow database not found at ${dbPath}`);
-    (err as Error & { code?: string }).code = 'DB_NOT_FOUND';
-    throw err;
-  }
+  // Read the external file once. sql.js works on a copy in memory and
+  // never writes back to the source path.
+  const bytes = await readFile(dbPath).catch((error: unknown) => {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      throw Object.assign(new Error(`Dayflow database not found at ${dbPath}`), {
+        code: 'DB_NOT_FOUND',
+      });
+    }
+    throw error;
+  });
   const SQL = await initSql();
-  const buf = fs.readFileSync(dbPath);
-  const db = new SQL.Database(new Uint8Array(buf));
-  // Smoke test.
-  db.exec('SELECT COUNT(*) FROM timeline_cards');
-  const res = db.exec("SELECT name FROM sqlite_master WHERE type='table'");
-  const tables = new Set<string>();
-  if (res.length > 0) {
-    for (const row of res[0].values) tables.add(String(row[0]));
+  const db = new SQL.Database(new Uint8Array(bytes));
+  try {
+    db.exec('SELECT COUNT(*) FROM timeline_cards');
+    const rows = db.exec("SELECT name FROM sqlite_master WHERE type='table'")[0]?.values ?? [];
+    const tables = new Set(rows.map(([name]) => String(name)));
+    return { db, tables };
+  } catch (error) {
+    db.close();
+    throw error;
   }
-  return { db, tables };
 }
 
 /**

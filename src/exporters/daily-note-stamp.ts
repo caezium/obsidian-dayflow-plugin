@@ -100,7 +100,7 @@ export async function stampDailyNote(
       // An incomplete or ambiguous marker pair is not permission to replace prose.
       const [begin, end] = markers;
       if (markers.length !== 2 || begin?.[1] !== 'begin' || end?.[1] !== 'end') return existing;
-      return existing.slice(0, begin.index) + block + existing.slice(end.index! + STAMP_END.length);
+      return existing.slice(0, begin.index) + block + existing.slice(end.index + STAMP_END.length);
     }
 
     // Preserve all existing characters, including markdown hard-break spaces.

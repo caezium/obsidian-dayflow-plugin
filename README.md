@@ -6,7 +6,7 @@ Bring [Dayflow](https://github.com/JerryZLiu/Dayflow) into your Obsidian vault.
 
 This plugin reads Dayflow's `chunks.sqlite` **read-only** and writes daily + weekly notes into your vault, with inline SVG charts, Bases dashboards, optional ActivityWatch enrichment, and a side-pane Today view that refreshes after every sync.
 
-**Local-first. Zero network calls.** (Except optional `localhost:5600` when you opt in to ActivityWatch enrichment.)
+**Local-first. No network calls by default.** If you enable ActivityWatch enrichment, Dayflow queries the ActivityWatch server you configure (default: `http://localhost:5600`).
 
 ---
 
@@ -127,8 +127,8 @@ Your daily and weekly notes appear under the configured folder. Open the side pa
 
 ## Privacy
 
-- **Read-only SQLite** — the plugin opens `chunks.sqlite` with `wasmBinary` + `sql.js` in read-only mode. It cannot modify Dayflow's data, even by accident.
-- **Zero network calls by default.** The only network code path is the optional ActivityWatch enrichment, which only ever talks to `localhost:5600`.
+- **Read-only SQLite** — the plugin reads `chunks.sqlite` from outside the vault using Node’s filesystem API and opens a copy in memory with `sql.js`. It does not write back to the source database.
+- **Zero network calls by default.** The only network code path is the optional ActivityWatch enrichment, which queries the ActivityWatch server you configure (default: `http://localhost:5600`).
 - **No telemetry.** No analytics, no error reporting, no remote logging.
 - **Desktop-only.** `isDesktopOnly: true` in the manifest. Runtime guard via `Platform.isMobile` means even if loaded on mobile, the plugin no-ops cleanly with a one-line explainer.
 - **Build provenance.** Every release is built in GitHub Actions and signed with a [sigstore](https://www.sigstore.dev/) attestation linking the binary to its exact source commit. Verify with `gh attestation verify main.js --owner caezium`.
