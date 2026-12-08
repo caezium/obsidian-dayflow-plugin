@@ -7,7 +7,7 @@
  * filename if neither is active.
  */
 import type { Moment } from 'moment';
-import type { App, TFile, Vault } from 'obsidian';
+import { moment as obsidianMoment, type App, type TFile, type Vault } from 'obsidian';
 
 const STAMP_BEGIN = '<!-- dayflow-stamp:begin -->';
 const STAMP_END = '<!-- dayflow-stamp:end -->';
@@ -35,7 +35,7 @@ interface NotePlugins {
 
 function findDailyNote(app: App, vault: Vault, dayString: string): TFile | null {
   const plugins = app as unknown as NotePlugins;
-  const date = globalThis.window?.moment?.(dayString, DEFAULT_FORMAT, true);
+  const date = (obsidianMoment as unknown as typeof window.moment)(dayString, DEFAULT_FORMAT, true);
   if (!date?.isValid()) return null;
 
   const periodic = plugins.plugins?.getPlugin('periodic-notes');

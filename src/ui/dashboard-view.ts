@@ -59,10 +59,10 @@ export class DashboardView extends ItemView {
 
     // ----- Header: title + sync indicator + refresh -----
     const header = this.bodyEl.createDiv({ cls: 'dayflow-start-header' });
-    header.createEl('div', { text: 'Dayflow', cls: 'dayflow-start-title' });
+    header.createDiv({ text: 'Dayflow', cls: 'dayflow-start-title' });
     const right = header.createDiv({ cls: 'dayflow-start-header-right' });
     const lastSync = settings.lastSyncAt;
-    right.createEl('span', {
+    right.createSpan({
       text: lastSync ? `Synced ${formatAgo(lastSync)}` : 'Not synced',
       cls: 'dayflow-start-sync-label',
     });
@@ -77,17 +77,17 @@ export class DashboardView extends ItemView {
     const hero = this.bodyEl.createDiv({ cls: 'dayflow-start-hero' });
     const todayMinutes = fm?.total_minutes ?? 0;
     if (todayMinutes === 0) {
-      hero.createEl('div', { text: '—', cls: 'dayflow-start-hero-value' });
-      hero.createEl('div', {
+      hero.createDiv({ text: '—', cls: 'dayflow-start-hero-value' });
+      hero.createDiv({
         text: 'No tracked activity yet today.',
         cls: 'dayflow-start-hero-sub',
       });
     } else {
-      hero.createEl('div', {
+      hero.createDiv({
         text: `${(todayMinutes / 60).toFixed(1)}h`,
         cls: 'dayflow-start-hero-value',
       });
-      hero.createEl('div', {
+      hero.createDiv({
         text: `tracked today · ${fm?.total_cards ?? 0} cards`,
         cls: 'dayflow-start-hero-sub',
       });

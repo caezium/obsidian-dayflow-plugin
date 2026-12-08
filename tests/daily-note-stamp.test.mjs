@@ -7,6 +7,15 @@ globalThis.window = { moment };
 
 const { outputFiles: [bundle] } = await build({
   entryPoints: ['src/exporters/daily-note-stamp.ts'],
+  plugins: [{
+    name: 'mock-obsidian',
+    setup(builder) {
+      builder.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'mock' }));
+      builder.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({
+        contents: 'export const moment = globalThis.window.moment;',
+      }));
+    },
+  }],
   bundle: true, platform: 'node', format: 'esm', write: false,
 });
 const { stampDailyNote } = await import(`data:text/javascript;base64,${Buffer.from(bundle.contents).toString('base64')}`);

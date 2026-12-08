@@ -26,7 +26,6 @@ export default class DayflowPlugin extends Plugin {
         name: 'Sync now (desktop only)',
         callback: () => new Notice('Dayflow is desktop-only — Dayflow.app and its SQLite database are macOS-only.', 6000),
       });
-      console.log('[Dayflow] Mobile detected — sync features disabled');
       return;
     }
 
@@ -140,7 +139,6 @@ export default class DayflowPlugin extends Plugin {
         vault: this.app.vault,
         settings: this.settings,
         rebuild,
-        onLog: (msg) => console.log('[Dayflow]', msg),
       });
       this.settings.lastSyncAt = new Date().toISOString();
       await this.saveSettings();

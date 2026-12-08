@@ -117,7 +117,7 @@ export async function fetchEnrichment(
   // Day-wide app totals from window events.
   const dayAppMap = new Map<string, number>();
   for (const ev of windowEvents) {
-    const app = String((ev.data?.app ?? '') as string).trim();
+    const app = String(ev.data?.app ?? '').trim();
     if (!app) continue;
     dayAppMap.set(app, (dayAppMap.get(app) || 0) + ev.duration);
   }
@@ -155,7 +155,7 @@ export async function fetchEnrichment(
       const evEnd = evStart + ev.duration * 1000;
       const overlap = Math.min(cardEndMs, evEnd) - Math.max(cardStartMs, evStart);
       if (overlap <= 0) continue;
-      const app = String((ev.data?.app ?? '') as string).trim();
+      const app = String(ev.data?.app ?? '').trim();
       if (!app) continue;
       perApp.set(app, (perApp.get(app) || 0) + overlap / 1000);
     }
@@ -186,7 +186,7 @@ function isBrowserApp(app: string): boolean {
 function collectBrowserIntervals(windowEvents: AWEvent[]): [number, number][] {
   const out: [number, number][] = [];
   for (const ev of windowEvents) {
-    const app = String((ev.data?.app ?? '') as string);
+    const app = String(ev.data?.app ?? '');
     if (!isBrowserApp(app)) continue;
     const start = Date.parse(ev.timestamp);
     out.push([start, start + ev.duration * 1000]);
