@@ -62,7 +62,7 @@ Flip a toggle to query your local ActivityWatch and get precise per-app minutes 
 Every sync checks the live `chunks.sqlite` against the schema fingerprint the plugin actually reads. Missing required tables abort with a clear error; unknown new tables Dayflow.app added since the plugin was written surface as a Notice so you know to check for an update.
 
 ### Stamp into your Obsidian Daily Note
-Optional toggle: appends a small `> [!info] Dayflow` callout into your existing core-Daily-Notes file linking the Dayflow note for that day. Stamp block is bounded by HTML comments so re-syncs update in place instead of duplicating.
+Optional toggle: appends a small `> [!info] Dayflow` callout into your existing daily note, linking the Dayflow note for that day. Uses Periodic Notes when its daily notes are enabled (the active calendar set on the calendar-set beta); otherwise uses core Daily Notes. Dayflow never creates a missing daily note. Stamp block is bounded by HTML comments so re-syncs update in place instead of duplicating.
 
 ### Status bar + commands + ribbon
 - Status bar: `Dayflow · synced 12m ago` — click to sync now

@@ -6,43 +6,59 @@
  * We honor either plugin if present and fall back to a sensible default
  * filename if neither is active.
  */
-import type { App, Vault } from 'obsidian';
+import type { Moment } from 'moment';
+import type { App, TFile, Vault } from 'obsidian';
 
 const STAMP_BEGIN = '<!-- dayflow-stamp:begin -->';
 const STAMP_END = '<!-- dayflow-stamp:end -->';
 
+const DEFAULT_FORMAT = 'YYYY-MM-DD';
+
 interface DailyNotesConfig {
-  folder: string;
-  format: string;
+  folder?: string;
+  format?: string;
 }
 
-function readDailyNotesConfig(app: App): DailyNotesConfig {
-  // Core Daily Notes plugin
-  const core = (app as unknown as {
-    internalPlugins: { plugins: Record<string, { instance?: { options?: { folder?: string; format?: string } } }> };
-  }).internalPlugins?.plugins?.['daily-notes'];
-  const coreOpts = core?.instance?.options;
-  if (coreOpts) {
-    return {
-      folder: (coreOpts.folder ?? '').replace(/\/+$/, ''),
-      format: coreOpts.format ?? 'YYYY-MM-DD',
-    };
+interface PeriodicNotesPlugin {
+  settings?: { daily?: DailyNotesConfig & { enabled?: boolean } };
+  // The calendar-set beta looks up the date in the active calendar.
+  calendarSetManager?: { getActiveConfig(granularity: 'day'): { enabled?: boolean } };
+  getPeriodicNote?(granularity: 'day', date: Moment): TFile | null;
+}
+
+interface NotePlugins {
+  plugins?: { getPlugin(id: 'periodic-notes'): PeriodicNotesPlugin | null };
+  internalPlugins?: {
+    plugins: Record<string, { instance?: { options?: DailyNotesConfig } }>;
+  };
+}
+
+function findDailyNote(app: App, vault: Vault, dayString: string): TFile | null {
+  const plugins = app as unknown as NotePlugins;
+  const date = globalThis.window?.moment?.(dayString, DEFAULT_FORMAT, true);
+  if (!date?.isValid()) return null;
+
+  const periodic = plugins.plugins?.getPlugin('periodic-notes');
+  if (periodic?.calendarSetManager) {
+    try {
+      if (periodic.calendarSetManager.getActiveConfig('day').enabled) {
+        // Never fall through to another calendar when the intended note is missing.
+        const note = periodic.getPeriodicNote?.('day', date);
+        return note ? vault.getFileByPath(note.path) : null;
+      }
+    } catch {
+      // The beta can be loaded before its active set/cache is ready. Try next sync.
+      return null;
+    }
   }
-  return { folder: '', format: 'YYYY-MM-DD' };
-}
 
-/** Render the day part of the YYYY-MM-DD into the user's daily-notes format. */
-function dailyNoteFilename(dayString: string, format: string): string {
-  // We support the common tokens: YYYY, MM, DD. Anything fancier we fall
-  // back to YYYY-MM-DD so we never produce a broken filename.
-  const [y, m, d] = dayString.split('-');
-  if (!y || !m || !d) return dayString;
-  if (/[^YMDyymdh:\-_/. ]/.test(format)) return dayString;
-  return format
-    .replace(/YYYY/g, y)
-    .replace(/YY/g, y.slice(2))
-    .replace(/MM/g, m)
-    .replace(/DD/g, d);
+  const legacy = periodic?.settings?.daily;
+  const config = legacy?.enabled ? legacy : plugins.internalPlugins?.plugins?.['daily-notes']?.instance?.options;
+  const filename = date.format(config?.format || DEFAULT_FORMAT);
+  const segments = [config?.folder?.trim(), filename + '.md'].filter(Boolean).join('/').split('/')
+    .filter((segment) => segment && segment !== '.');
+  if (segments.includes('..')) return null;
+  return vault.getFileByPath(segments.join('/'));
 }
 
 function buildStamp(dayflowNotePath: string, totalMinutes: number, focusPct: number | null): string {
@@ -69,11 +85,9 @@ export async function stampDailyNote(
   totalMinutes: number,
   focusPct: number | null
 ): Promise<string | null> {
-  const cfg = readDailyNotesConfig(app);
-  const filename = dailyNoteFilename(dayString, cfg.format);
-  const path = cfg.folder ? `${cfg.folder}/${filename}.md` : `${filename}.md`;
-  const file = vault.getFileByPath(path);
+  const file = findDailyNote(app, vault, dayString);
   if (!file) return null;
+  const path = file.path;
 
   const stampBlock = buildStamp(dayflowNoteBasename, totalMinutes, focusPct);
   // Compute the change from the current text inside Obsidian's atomic edit,
