@@ -13,6 +13,7 @@
     "strictNullChecks": true,
     "skipLibCheck": true,
     "lib": ["DOM", "ES2020"],
+    "types": ["node"],
     "esModuleInterop": true,
     "resolveJsonModule": true
   },
