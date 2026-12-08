@@ -7,7 +7,6 @@
  * filename if neither is active.
  */
 import type { App, Vault } from 'obsidian';
-import { writeIfChanged } from '../util/io.js';
 
 const STAMP_BEGIN = '<!-- dayflow-stamp:begin -->';
 const STAMP_END = '<!-- dayflow-stamp:end -->';
@@ -76,23 +75,24 @@ export async function stampDailyNote(
   const file = vault.getFileByPath(path);
   if (!file) return null;
 
-  const existing = await vault.read(file);
   const stampBlock = buildStamp(dayflowNoteBasename, totalMinutes, focusPct);
+  // Compute the change from the current text inside Obsidian's atomic edit,
+  // rather than writing back a copy read earlier in the sync.
+  await vault.process(file, (existing) => {
+    const newline = /\r?\n/.exec(existing)?.[0] ?? '\n';
+    const block = stampBlock.replace(/\n/g, newline);
+    const markers = [...existing.matchAll(/^<!-- dayflow-stamp:(begin|end) -->(?=\r?$)/gm)];
+    if (markers.length) {
+      // An incomplete or ambiguous marker pair is not permission to replace prose.
+      const [begin, end] = markers;
+      if (markers.length !== 2 || begin?.[1] !== 'begin' || end?.[1] !== 'end') return existing;
+      return existing.slice(0, begin.index) + block + existing.slice(end.index! + STAMP_END.length);
+    }
 
-  let next: string;
-  if (existing.includes(STAMP_BEGIN) && existing.includes(STAMP_END)) {
-    next = existing.replace(
-      new RegExp(`${escapeRegex(STAMP_BEGIN)}[\\s\\S]*?${escapeRegex(STAMP_END)}`),
-      stampBlock
-    );
-  } else {
-    // Append with a leading blank line if not already empty.
-    next = existing.trimEnd() + (existing.trim() ? '\n\n' : '') + stampBlock + '\n';
-  }
-  await writeIfChanged(vault, path, next);
+    // Preserve all existing characters, including markdown hard-break spaces.
+    const separator = existing.length === 0 || /(?:\r?\n){2}$/.test(existing)
+      ? '' : existing.endsWith('\n') ? newline : newline + newline;
+    return existing + separator + block + newline;
+  });
   return path;
-}
-
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
